@@ -38,5 +38,5 @@ for floor in range(floors):
             ax.text(x + w/2, y + h/2, key, ha='center', va='center', fontsize=6)
 
     plt.grid(True, linestyle='--', alpha=0.5)
-    plt.savefig(f'hospital_floor_{floor}.png', dpi=150)
+    plt.savefig(f'hospital_floor_{floor+1}.png', dpi=150)
     plt.show()
