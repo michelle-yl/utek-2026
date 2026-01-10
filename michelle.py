@@ -1,27 +1,24 @@
-
-
-HOSPITAL_SIZE = {
-    "x": 100,   # width
-    "y": 80,    # length
-    "z": 5      # floors
-}
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 # ============================================================
-# 1. CONSTANTS
+# CONSTANTS
 # ============================================================
 
-# Room sizes: (width, length, height)
+HOSPITAL_SIZE = {"x": 70, "y": 60, "z": 3}
+
 ROOM_SIZES = {
-    "ER":        (12, 10, 1),
-    "OR":        (10, 10, 1),
-    "ICU":       (8, 10, 1),
-    "WAITING":   (20, 15, 1),
-    "SUPPLY":    (6, 6, 1),
-    "PHARMACY":  (10, 8, 1),
-    "ELEVATOR":  (4, 4, 1)   # single-floor footprint
+    "ER": (10, 8, 1),
+    "OR": (8, 8, 1),
+    "ICU": (7, 8, 1),
+    "WAITING": (16, 12, 1),
+    "SUPPLY": (5, 5, 1),
+    "PHARMACY": (8, 6, 1),
+    "ELEVATOR": (4, 4, 1)
 }
 
-# Room counts per floor
 ROOM_COUNTS = {
     "ER": 2,
     "OR": 6,
@@ -31,168 +28,207 @@ ROOM_COUNTS = {
     "PHARMACY": 1
 }
 
-# Fixed elevator shaft location (same x, y on every floor)
-ELEVATOR_ORIGIN = (48, 38)  # centered-ish
+ELEVATOR_ORIGIN = (33, 28)
+
+BASE_CLUSTER_RADIUS = 18
+MAX_ATTEMPTS = 800
+
+ROOM_COLORS = {
+    "ER": "#d73027",
+    "OR": "#4575b4",
+    "ICU": "#1a9850",
+    "WAITING": "#fee08b",
+    "SUPPLY": "#91bfdb",
+    "PHARMACY": "#984ea3",
+    "ELEVATOR": "#000000",
+    "HALLWAY": "#cccccc"
+}
 
 # ============================================================
-# 2. HELPER FUNCTIONS
+# HELPERS
 # ============================================================
 
 def room_cells(origin, size):
     ox, oy, oz = origin
     w, d, h = size
-
-    return {
-        (x, y, z)
-        for x in range(ox, ox + w)
-        for y in range(oy, oy + d)
-        for z in range(oz, oz + h)
-    }
-
-
-def in_bounds(cells):
-    for x, y, z in cells:
-        if not (
-            0 <= x < HOSPITAL_SIZE["x"] and
-            0 <= y < HOSPITAL_SIZE["y"] and
-            0 <= z < HOSPITAL_SIZE["z"]
-        ):
-            return False
-    return True
-
+    return {(x, y, z)
+            for x in range(ox, ox + w)
+            for y in range(oy, oy + d)
+            for z in range(oz, oz + h)}
 
 def collides(cells, occupied):
     return not cells.isdisjoint(occupied)
 
+def clamp(v, lo, hi):
+    return max(lo, min(v, hi))
+
+def room_center(origin, size):
+    ox, oy, oz = origin
+    w, d, _ = size
+    return (ox + w // 2, oy + d // 2, oz)
+
 # ============================================================
-# 3. MAIN LAYOUT GENERATOR
+# CLUSTERED ROOM GENERATION (ROBUST)
 # ============================================================
 
-def generate_hospital_layout():
-    """
-    Returns:
-        dict: {room_type: [(x, y, z), ...]}
-    """
-    hospital = {}  # start empty
+def generate_clustered_hospital(seed=None):
+    if seed is not None:
+        random.seed(seed)
 
-    for room in ROOM_COUNTS:
-        hospital[room] = []
-
-    # Add elevator key
+    hospital = {r: [] for r in ROOM_COUNTS}
     hospital["ELEVATOR"] = []
+    hospital["HALLWAY"] = []
 
     occupied = set()
 
-    # --------------------------------------------------------
-    # Place elevator shaft first (same x, y on all floors)
-    # --------------------------------------------------------
+    # Elevator shaft
     ex, ey = ELEVATOR_ORIGIN
-    ew, ed, _ = ROOM_SIZES["ELEVATOR"]
-
     for z in range(HOSPITAL_SIZE["z"]):
         origin = (ex, ey, z)
-        cells = room_cells(origin, ROOM_SIZES["ELEVATOR"])
-
-        if not in_bounds(cells):
-            raise ValueError("Elevator out of bounds")
-
         hospital["ELEVATOR"].append(origin)
-        occupied.update(cells)
+        occupied |= room_cells(origin, ROOM_SIZES["ELEVATOR"])
+
+    # Place larger / denser rooms first
+    room_order = sorted(
+        ROOM_COUNTS.keys(),
+        key=lambda r: ROOM_COUNTS[r] * ROOM_SIZES[r][0] * ROOM_SIZES[r][1],
+        reverse=True
+    )
 
     for z in range(HOSPITAL_SIZE["z"]):
-        x = 0
-        y = 0
-        row_height = 0
+        cluster_centers = {}
 
-        for room_type, count in ROOM_COUNTS.items():
-            size = ROOM_SIZES[room_type]
+        for room in room_order:
+            w, d, _ = ROOM_SIZES[room]
+            cx = random.randint(0, HOSPITAL_SIZE["x"] - w)
+            cy = random.randint(0, HOSPITAL_SIZE["y"] - d)
+            cluster_centers[room] = (cx, cy)
 
-            for _ in range(count):
-                while True:
+        for room in room_order:
+            w, d, _ = ROOM_SIZES[room]
+            cx, cy = cluster_centers[room]
+
+            for _ in range(ROOM_COUNTS[room]):
+                placed = False
+
+                for attempt in range(MAX_ATTEMPTS):
+                    radius = BASE_CLUSTER_RADIUS
+                    if attempt > MAX_ATTEMPTS // 2:
+                        radius *= 2  # relax clustering if stuck
+
+                    x = clamp(cx + random.randint(-radius, radius),
+                              0, HOSPITAL_SIZE["x"] - w)
+                    y = clamp(cy + random.randint(-radius, radius),
+                              0, HOSPITAL_SIZE["y"] - d)
+
                     origin = (x, y, z)
-                    cells = room_cells(origin, size)
+                    cells = room_cells(origin, ROOM_SIZES[room])
 
-                    if in_bounds(cells) and not collides(cells, occupied):
-                        hospital[room_type].append(origin)
-                        occupied.update(cells)
-
-                        row_height = max(row_height, size[1])
-                        x += size[0]
+                    if not collides(cells, occupied):
+                        hospital[room].append(origin)
+                        occupied |= cells
+                        placed = True
                         break
 
-                    # Move to next row
-                    x = 0
-                    y += row_height
-                    row_height = 0
-
-                    if y >= HOSPITAL_SIZE["y"]:
-                        raise ValueError(
-                            f"Not enough space on floor {z} "
-                            f"for room type '{room_type}'"
-                        )
+                if not placed:
+                    raise RuntimeError(
+                        f"Failed to place {room} on floor {z} "
+                        f"(space constraints too tight)"
+                    )
 
     return hospital
 
 # ============================================================
-# 4. RUN SCRIPT
+# TWO-ARTERY HALLWAYS (CLEAN)
+# ============================================================
+
+def generate_two_artery_hallways(hospital):
+    hallway = set()
+
+    for z in range(HOSPITAL_SIZE["z"]):
+        ex, ey, _ = room_center(hospital["ELEVATOR"][z], ROOM_SIZES["ELEVATOR"])
+
+        # Main arteries
+        for x in range(HOSPITAL_SIZE["x"]):
+            hallway.add((x, ey, z))
+
+        for y in range(HOSPITAL_SIZE["y"]):
+            hallway.add((ex, y, z))
+
+        # Minimal connectors
+        for room, origins in hospital.items():
+            if room in ("ELEVATOR", "HALLWAY"):
+                continue
+
+            for ox, oy, oz in origins:
+                if oz != z:
+                    continue
+
+                cx, cy, _ = room_center((ox, oy, oz), ROOM_SIZES[room])
+
+                step = 1 if cx < ex else -1
+                for x in range(cx, ex, step):
+                    hallway.add((x, cy, z))
+
+                step = 1 if cy < ey else -1
+                for y in range(cy, ey, step):
+                    hallway.add((ex, y, z))
+
+    hospital["HALLWAY"] = sorted(hallway)
+    return hospital
+
+# ============================================================
+# VISUALIZATION
+# ============================================================
+
+def build_floor_grid(hospital, floor):
+    grid = np.full((HOSPITAL_SIZE["y"], HOSPITAL_SIZE["x"]), "EMPTY", dtype=object)
+
+    for room, origins in hospital.items():
+        if room == "HALLWAY":
+            for x, y, z in origins:
+                if z == floor:
+                    grid[y, x] = "HALLWAY"
+            continue
+
+        w, d, _ = ROOM_SIZES[room]
+        for ox, oy, oz in origins:
+            if oz != floor:
+                continue
+            for x in range(ox, ox + w):
+                for y in range(oy, oy + d):
+                    grid[y, x] = room
+
+    return grid
+
+def plot_all_floors(hospital):
+    for z in range(HOSPITAL_SIZE["z"]):
+        grid = build_floor_grid(hospital, z)
+        fig, ax = plt.subplots(figsize=(10, 9))
+
+        for room, color in ROOM_COLORS.items():
+            mask = (grid == room)
+            ax.imshow(mask,
+                      cmap=plt.matplotlib.colors.ListedColormap([color]),
+                      alpha=mask.astype(float))
+
+        ax.set_title(f"Hospital Floor {z}")
+        ax.invert_yaxis()
+        ax.legend([Patch(color=c) for c in ROOM_COLORS.values()],
+                  ROOM_COLORS.keys(),
+                  bbox_to_anchor=(1.05, 1))
+        plt.tight_layout()
+        plt.show()
+
+# ============================================================
+# RUN
 # ============================================================
 
 if __name__ == "__main__":
-    hospital = generate_hospital_layout()
+    hospital = generate_clustered_hospital()
+    hospital = generate_two_artery_hallways(hospital)
 
-    print("Generated Hospital Layout:\n")
+    hallway_coords = hospital["HALLWAY"]  # ready for optimization
+    # plot_all_floors(hospital)
 
-    for room_type, origins in hospital.items():
-        print(f"{room_type} ({len(origins)}):")
-        for origin in origins:
-            print("  ", origin)
-        print()
-    
-###################################################
-
-def generate_hospital(hospital_data):
-    hospital = []
-    h = floor_height
-
-
-    def add(coord, size, room):
-        hospital.append({
-            "coord": coord,
-            "size": size,
-            "room": room
-        })
-
-    for z in range(1,floors+1):
-        z_coord = z*h
-
-        add((0, 0, z_coord), (1, 1), "elevator")
-        add((0, 2, z_coord), (1, 1), "elevator")
-        add((0, 4, z_coord), (1, 1), "elevator")
-        add((0, 6, z_coord), (1, 1), "stairs")
-        add((0, 8, z_coord), (4, 3), "nurse_station")
-        add((0, 13, z_coord), (2, 2), "utility")
-
-
-
-
-# 1 unit = 3m
-hospital = [
-    {
-        "coord": (0, 0, 0),
-        "size": (2, 3),
-        "room": "patient"
-    }
-]
-
-if __name__ == "__main__":
-
-hospital_size = (100, 80, 5)
-floor_height = 2
-elevator_coord = (0, 0, 0)
-stair_coord = (5, 5, 0)
-
-hospital_data = [
-    floor_height,
-    elevator_coord,
-    stair_coord
-]
+    print(hospital)
