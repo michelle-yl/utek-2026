@@ -1,5 +1,5 @@
 
-def reconstruct_path(cameFrom, roomcoord) # tuple (x, y, x)
+def reconstruct_path(cameFrom, roomcoord): # tuple (x, y, x)
     total_path = roomcoord
     while roomcoord in cameFrom.keys():
         roomcoord = cameFrom[roomcoord]
