@@ -1,6 +1,6 @@
 
 
-def generate_hospital(floors=5, beds=32, floor_height=2):
+def generate_hospital(hospital_data):
     hospital = []
     h = floor_height
 
@@ -11,7 +11,11 @@ def generate_hospital(floors=5, beds=32, floor_height=2):
             "room": room
         })
 
-    
+
+    for z in range(1,floors+1):
+        z_coord = z*h
+
+        add((0, 0, z_coord), ())
 
 # 1 unit = 3m
 hospital = [
@@ -21,3 +25,6 @@ hospital = [
         "room": "patient"
     }
 ]
+
+if __name__ == "__main__":
+    hospital_data = 
