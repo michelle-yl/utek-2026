@@ -22,6 +22,14 @@ def generate_floor(floor=0):
         {"supply": ((0, 0), (3, 3))}
     ]
 
+    all_hallways = []
+    for i in [20, 40, 60, 80]:
+        for j in range(91):
+            all_hallways.append((i,j,floor))
+    for k in [30, 60]:
+        for l in range(101):
+            all_hallways.append((l,k,floor))
+
     # Add floor to all coordinates
     for feature in hospital:
         for key in feature:
@@ -131,4 +139,5 @@ def generate_floor(floor=0):
 
     # Combine with original hospital features
     full_hospital = hospital + assigned_rooms
-    return full_hospital
+
+    return full_hospital, all_hallways
