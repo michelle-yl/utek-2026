@@ -8,7 +8,7 @@ import A_star as AS
 
 from google import genai
 
-client = genai.Client(api_key="AIzaSyDCam7AvcrjEY50_uRIkK5mpqUE-tjbg9Q")
+client = genai.Client(api_key="AIzaSyD0IsxY5RBSFuFe0iHclDDhVvFQ1rKzmMI")
 
 # response = client.models.generate_content(
 #     model="gemini-2.5-flash", contents="Explain how AI works in a few words"
