@@ -1,3 +1,15 @@
+import typing
+import heapq
+
+def create_node(position, g, h, parent):
+    return {
+        'position': position,
+        'g': g,
+        'h': h,
+        'f': g + h,
+        'parent': parent
+    }
+
 def heuristic(current, goal):
     d = 0
     x1, y1, z1 = current
@@ -25,34 +37,59 @@ def reconstruct_path(cameFrom, roomcoord): # tuple (x, y, x)
         total_path.append(roomcoord)
     return total_path[::-1]
 
-def A_Star(start, goal, h, d, neighbors):
-    openSet = {start}
-    cameFrom = {}
-
-    gScore = {}
-    gScore[start] = 0
-
-    fScore = {}
-    fScore[start] = h(start)
+def A_Star(grid, start, goal):
+    # 1. Initialize logic
+    # We use a tuple for the heap: (f_score, h_score, position)
+    # This ensures Python sorts by lowest F score automatically.
+    
+    start_h = heuristic(start, goal)
+    start_f = 0 + start_h
+    
+    # The Priority Queue (Open Set)
+    openSet = [] 
+    heapq.heappush(openSet, (start_f, start_h, start))
+    
+    # Dictionaries to store node data (replaces your create_node dict)
+    cameFrom = {}  
+    gScore = {start: 0}
+    fScore = {start: start_f}
+    
+    # Set to keep track of what is in the openSet for fast lookups
+    openSetHash = {start}
 
     while openSet:
-        # This operation can occur in O(Log(N)) time if openSet is a min-heap or a priority queue
-        current = min(openSet, key=lambda o: fScore.get(o, float('inf')))
+        # 2. Get the node with the lowest F score (O(1) operation)
+        current_f, current_h, current = heapq.heappop(openSet)
+        openSetHash.remove(current)
+
+        # 3. Check Goal
         if current == goal:
             return reconstruct_path(cameFrom, current)
 
-        openSet.remove(current)
-        for neighbor in neighbors(current):
-            # d(current,neighbor) is the weight of the edge from current to neighbor
-            # tentative_gScore is the distance from start to the neighbor through current
-            tentative_gScore = gScore.get(current, float('inf')) + d(current, neighbor)
+        # 4. Explore Neighbors
+        for neighbor in get_valid_neighbours(grid, current):
+            
+            # --- UTEK SUSTAINABILITY LOGIC START ---
+            # Calculate cost: 1 for normal, 10 for quarantine/traffic
+            # Note: grid is accessed as grid[y][x] or grid[x][y] depending on your parser
+            # Here we assume grid[y][x] matching standard image coordinates
+            nx, ny = neighbor
+            cell_cost = 1
+            if grid[ny][nx] == 2: # If "Quarantine Zone"
+                cell_cost = 10    # Higher energy cost
+            # --- SUSTAINABILITY LOGIC END ---
+
+            tentative_gScore = gScore[current] + cell_cost
+
+            # If this path to neighbor is better than any previous one, record it
             if tentative_gScore < gScore.get(neighbor, float('inf')):
-                # This path to neighbor is better than any previous one. Record it!
                 cameFrom[neighbor] = current
                 gScore[neighbor] = tentative_gScore
-                fScore[neighbor] = tentative_gScore + h(neighbor)
-                if neighbor not in openSet:
-                    openSet.add(neighbor)
+                h_score = heuristic(neighbor, goal)
+                fScore[neighbor] = tentative_gScore + h_score
+                
+                if neighbor not in openSetHash:
+                    heapq.heappush(openSet, (fScore[neighbor], h_score, neighbor))
+                    openSetHash.add(neighbor)
 
-    # Open set is empty but goal was never reached
     return None
