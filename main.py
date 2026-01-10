@@ -6,7 +6,7 @@ floors = 1  # number of floors
 all_floors = []
 
 for floor in range(floors):
-    hospital = generate_floor(floor)
+    hospital, all_hallways = generate_floor(floor)
     all_floors.append(hospital)
 
     fig, ax = plt.subplots(figsize=(10, 8))
@@ -43,5 +43,6 @@ for floor in range(floors):
     plt.savefig(f'hospital_floor_{floor+1}.png', dpi=150)
     plt.show()
 
-print(all_floors)
+# print(all_floors)
+print(all_hallways)
 
