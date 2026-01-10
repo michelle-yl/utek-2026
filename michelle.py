@@ -3,10 +3,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
-# ============================================================
-# CONSTANTS
-# ============================================================
-
 HOSPITAL_SIZE = {"x": 70, "y": 60, "z": 3}
 
 ROOM_SIZES = {
@@ -44,10 +40,6 @@ ROOM_COLORS = {
     "HALLWAY": "#cccccc"
 }
 
-# ============================================================
-# HELPERS
-# ============================================================
-
 def room_cells(origin, size):
     ox, oy, oz = origin
     w, d, h = size
@@ -67,10 +59,6 @@ def room_center(origin, size):
     w, d, _ = size
     return (ox + w // 2, oy + d // 2, oz)
 
-# ============================================================
-# CLUSTERED ROOM GENERATION (ROBUST)
-# ============================================================
-
 def generate_clustered_hospital(seed=None):
     if seed is not None:
         random.seed(seed)
@@ -81,14 +69,12 @@ def generate_clustered_hospital(seed=None):
 
     occupied = set()
 
-    # Elevator shaft
     ex, ey = ELEVATOR_ORIGIN
     for z in range(HOSPITAL_SIZE["z"]):
         origin = (ex, ey, z)
         hospital["ELEVATOR"].append(origin)
         occupied |= room_cells(origin, ROOM_SIZES["ELEVATOR"])
 
-    # Place larger / denser rooms first
     room_order = sorted(
         ROOM_COUNTS.keys(),
         key=lambda r: ROOM_COUNTS[r] * ROOM_SIZES[r][0] * ROOM_SIZES[r][1],
@@ -138,24 +124,18 @@ def generate_clustered_hospital(seed=None):
 
     return hospital
 
-# ============================================================
-# TWO-ARTERY HALLWAYS (CLEAN)
-# ============================================================
-
 def generate_two_artery_hallways(hospital):
     hallway = set()
 
     for z in range(HOSPITAL_SIZE["z"]):
         ex, ey, _ = room_center(hospital["ELEVATOR"][z], ROOM_SIZES["ELEVATOR"])
 
-        # Main arteries
         for x in range(HOSPITAL_SIZE["x"]):
             hallway.add((x, ey, z))
 
         for y in range(HOSPITAL_SIZE["y"]):
             hallway.add((ex, y, z))
 
-        # Minimal connectors
         for room, origins in hospital.items():
             if room in ("ELEVATOR", "HALLWAY"):
                 continue
@@ -176,10 +156,6 @@ def generate_two_artery_hallways(hospital):
 
     hospital["HALLWAY"] = sorted(hallway)
     return hospital
-
-# ============================================================
-# VISUALIZATION
-# ============================================================
 
 def build_floor_grid(hospital, floor):
     grid = np.full((HOSPITAL_SIZE["y"], HOSPITAL_SIZE["x"]), "EMPTY", dtype=object)
@@ -220,15 +196,11 @@ def plot_all_floors(hospital):
         plt.tight_layout()
         plt.show()
 
-# ============================================================
-# RUN
-# ============================================================
-
 if __name__ == "__main__":
     hospital = generate_clustered_hospital()
     hospital = generate_two_artery_hallways(hospital)
 
-    hallway_coords = hospital["HALLWAY"]  # ready for optimization
+    hallway_coords = hospital["HALLWAY"]
     # plot_all_floors(hospital)
 
     print(hospital)
