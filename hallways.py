@@ -1,5 +1,11 @@
 import random
 
+xsize = 100
+hall_inc = int(xsize / 5)
+ysize = 80
+    
+hallways = [(20, 0, 0), (40, 0, 0), (60, 0, 0), (80, 0, 0), (0, 30, 0), (0, 60, 0)]
+
 def generate_floor(floor=0):
     xsize = 100
     hall_inc = int(xsize / 5)

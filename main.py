@@ -2,10 +2,12 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from hallways import generate_floor  # your hospital generator
 
-floors = 3  # number of floors
+floors = 1  # number of floors
+all_floors = []
 
 for floor in range(floors):
     hospital = generate_floor(floor)
+    all_floors.append(hospital)
 
     fig, ax = plt.subplots(figsize=(10, 8))
     ax.set_title(f'Hospital Floor {floor}')
@@ -40,3 +42,6 @@ for floor in range(floors):
     plt.grid(True, linestyle='--', alpha=0.5)
     plt.savefig(f'hospital_floor_{floor+1}.png', dpi=150)
     plt.show()
+
+print(all_floors)
+
