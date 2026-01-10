@@ -30,7 +30,6 @@ def generate_floor(floor=0):
         for l in range(101):
             all_hallways.append((l,k,floor))
 
-    # Add floor to all coordinates
     for feature in hospital:
         for key in feature:
             coord, size = feature[key]
@@ -49,7 +48,6 @@ def generate_floor(floor=0):
 
     required_rooms = ["patient_ward", "waiting_room", "operating_room", "lab"]
 
-    # Initialize grid
     grid = [[0 for _ in range(ysize)] for _ in range(xsize)]
 
     def mark_space(coord, size):
@@ -68,7 +66,6 @@ def generate_floor(floor=0):
             value = feature[key]
             mark_space(value[0], value[1])
 
-    # Find empty rectangles
     empty_spaces = []
     visited = [[False for _ in range(ysize)] for _ in range(xsize)]
 
@@ -78,7 +75,6 @@ def generate_floor(floor=0):
                 w = 1
                 h = 1
 
-                # Expand width
                 expand = True
                 while expand:
                     if i + w >= xsize:
@@ -90,7 +86,6 @@ def generate_floor(floor=0):
                     if expand:
                         w += 1
 
-                # Expand height
                 expand = True
                 while expand:
                     if j + h >= ysize:
@@ -102,27 +97,22 @@ def generate_floor(floor=0):
                     if expand:
                         h += 1
 
-                # Mark visited
                 for ii in range(i, i + w):
                     for jj in range(j, j + h):
                         visited[ii][jj] = True
 
                 empty_spaces.append(((i, j), (w, h)))
 
-    # Sort empty spaces by area descending (largest first)
     empty_spaces.sort(key=lambda x: x[1][0] * x[1][1], reverse=True)
 
-    # Assign room types
     assigned_rooms = []
 
-    # First assign required rooms to largest spaces
     for room_type in required_rooms:
         if empty_spaces:
             coord, size = empty_spaces.pop(0)
             assigned_rooms.append({room_type: ((coord[0], coord[1], floor), size)})
             mark_space((coord[0], coord[1], floor), size)
 
-    # Fill remaining spaces randomly
     for coord, size in empty_spaces:
         w, h = size
         area = w * h
@@ -137,7 +127,6 @@ def generate_floor(floor=0):
         assigned_rooms.append({room_type: ((coord[0], coord[1], floor), size)})
         mark_space((coord[0], coord[1], floor), size)
 
-    # Combine with original hospital features
     full_hospital = hospital + assigned_rooms
 
     return full_hospital, all_hallways

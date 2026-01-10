@@ -1,8 +1,8 @@
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-from hallways import generate_floor  # your hospital generator
+from hallways import generate_floor 
 
-floors = 1  # number of floors
+floors = 1  
 all_floors = []
 
 for floor in range(floors):
@@ -15,7 +15,6 @@ for floor in range(floors):
     ax.set_ylim(0, 80)
     ax.set_aspect('equal')
 
-    # Draw each feature
     colors = {
         "hallway": "lightgray",
         "elevator": "orange",
@@ -36,7 +35,6 @@ for floor in range(floors):
             color = colors.get(key, "white")
             rect = patches.Rectangle((x, y), w, h, linewidth=1, edgecolor='black', facecolor=color, alpha=0.6)
             ax.add_patch(rect)
-            # optional: add label in the middle
             ax.text(x + w/2, y + h/2, key, ha='center', va='center', fontsize=6)
 
     plt.grid(True, linestyle='--', alpha=0.5)
