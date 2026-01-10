@@ -2,12 +2,14 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from hallways import generate_floor 
 
-floors = 1  
+floors = 2  
 all_floors = []
+floor_hallways = []
 
 for floor in range(floors):
     hospital, all_hallways = generate_floor(floor)
     all_floors.append(hospital)
+    floor_hallways.append(all_hallways)
 
     fig, ax = plt.subplots(figsize=(10, 8))
     ax.set_title(f'Hospital Floor {floor}')
@@ -42,5 +44,4 @@ for floor in range(floors):
     plt.show()
 
 # print(all_floors)
-print(all_hallways)
-
+print(floor_hallways)
