@@ -22,7 +22,8 @@ def get_valid_neighbours(grid, position):
 
     possible_moves = [
         (x+1,y), (x-1,y),
-        (x,y+1), (x,y-1)
+        (x,y+1), (x,y-1),
+
     ]
 
     return [(nx,ny) for nx, ny in possible_moves
@@ -31,8 +32,8 @@ def get_valid_neighbours(grid, position):
     ]
 
 def reconstruct_path(cameFrom, roomcoord): # tuple (x, y, x)
-    total_path = roomcoord
-    while roomcoord in cameFrom.keys():
+    total_path = [roomcoord]
+    while roomcoord in cameFrom:
         roomcoord = cameFrom[roomcoord]
         total_path.append(roomcoord)
     return total_path[::-1]
