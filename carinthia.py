@@ -17,17 +17,17 @@ def heuristic(current, goal):
     return ((x1-x2)**2 + (y1-y2)**2 + (z1-z2)**2)**0.5
 
 def get_valid_neighbours(grid, position):
-    x, y = position
+    x, y, z = position
     rows, cols = len(grid), len(grid[0])
 
     possible_moves = [
-        (x+1,y), (x-1,y),
-        (x,y+1), (x,y-1)
+        (x+1,y,z), (x-1,y,z),
+        (x,y+1,z), (x,y-1,z)
     ]
 
-    return [(nx,ny) for nx, ny in possible_moves
+    return [(nx,ny, z) for nx, ny, z in possible_moves
             if 0 <= nx < rows and 0 <= ny < cols
-            and grid[nx,ny]
+            and (nx, ny, z) in grid
     ]
 
 def g(position):
@@ -42,7 +42,7 @@ def g(position):
 
 
 def reconstruct_path(cameFrom, roomcoord): # tuple (x, y, x)
-    total_path = roomcoord
+    total_path = [roomcoord]
     while roomcoord in cameFrom.keys():
         roomcoord = cameFrom[roomcoord]
         total_path.append(roomcoord)
@@ -56,7 +56,7 @@ def A_Star(grid, start, goal): # A_star(hospital['hallway'], (1,2,0), (10,15,0))
     cameFrom = {}
     while cur_loc != goal:
         moves = get_valid_neighbours(grid, cur_loc)
-        best_move = move[0]
+        best_move = moves[0]
         best_score = float('inf')
         for move in moves:
             f_score = heuristic(move, goal) # + g(move)
