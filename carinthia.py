@@ -1,27 +1,37 @@
+def heuristic(current, goal):
+    d = 0
+    x1, y1, z1 = current
+    x2, y2, z2 = goal
+    return ((x1-x2)**2 + (y1-y2)**2 + (z1-z2)**2)**0.5
+
+def get_valid_neighbours(grid, position):
+    x, y = position
+    rows, cols = len(grid), len(grid[0])
+
+    possible_moves = [
+        (x+1,y), (x-1,y),
+        (x,y+1), (x,y-1)
+    ]
+
+    return [(nx,ny) for nx, ny in possible_moves
+            if 0 <= nx < rows and 0 <= ny < cols
+            and grid[nx,ny]
+    ]
 
 def reconstruct_path(cameFrom, roomcoord): # tuple (x, y, x)
     total_path = roomcoord
     while roomcoord in cameFrom.keys():
         roomcoord = cameFrom[roomcoord]
-        total_path = [roomcoord] + total_path 
-    return total_path
+        total_path.append(roomcoord)
+    return total_path[::-1]
 
 def A_Star(start, goal, h, d, neighbors):
-    # The set of discovered nodes that may need to be (re-)expanded.
-    # Initially, only the start node is known.
-    # This is usually implemented as a min-heap or priority queue rather than a hash-set.
     openSet = {start}
-
-    # For node n, cameFrom[n] is the node immediately preceding it on the cheapest path from the start
-    # to n currently known.
     cameFrom = {}
 
-    # For node n, gScore[n] is the currently known cost of the cheapest path from start to n.
     gScore = {}
     gScore[start] = 0
 
-    # For node n, fScore[n] := gScore[n] + h(n). fScore[n] represents our current best guess as to
-    # how cheap a path could be from start to finish if it goes through n.
     fScore = {}
     fScore[start] = h(start)
 
